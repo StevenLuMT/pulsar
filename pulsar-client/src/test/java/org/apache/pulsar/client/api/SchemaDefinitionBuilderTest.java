@@ -18,9 +18,14 @@
  */
 package org.apache.pulsar.client.api;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import java.util.HashMap;
+import java.util.Map;
 import org.apache.pulsar.client.api.schema.SchemaDefinition;
+import org.apache.pulsar.client.api.schema.SchemaDefinitionBuilder;
 import org.apache.pulsar.client.api.schema.SchemaReader;
 import org.apache.pulsar.client.api.schema.SchemaWriter;
+import org.apache.pulsar.client.impl.schema.SchemaDefinitionBuilderImpl;
 import org.mockito.Mockito;
 import org.testng.Assert;
 import org.testng.annotations.Test;
@@ -59,6 +64,42 @@ public class SchemaDefinitionBuilderTest {
     @Test
     public void testVerificationWithPojo() {
         SchemaDefinition.builder().withPojo(Object.class).build();
+    }
+
+    @Test
+    public void testBuildWithImmutableProperties() {
+        SchemaDefinition<Object> definition = SchemaDefinition.builder()
+                .withPojo(Object.class)
+                .withProperties(Map.of("owner", "team"))
+                .build();
+
+        assertThat(definition.getProperties()).containsEntry("owner", "team");
+    }
+
+    @Test
+    public void testBuilderCopiesSuppliedProperties() {
+        Map<String, String> properties = new HashMap<>();
+        properties.put("owner", "original");
+        SchemaDefinitionBuilder<Object> builder = SchemaDefinition.builder()
+                .withPojo(Object.class)
+                .withProperties(properties);
+        properties.put("owner", "changed");
+
+        SchemaDefinition<Object> definition = builder.addProperty("key", "value").build();
+        assertThat(definition.getProperties()).containsEntry("owner", "original").containsEntry("key", "value");
+        assertThat(properties).containsExactlyEntriesOf(Map.of("owner", "changed"));
+    }
+
+    @Test
+    public void testBuilderReusePreservesBuiltProperties() {
+        SchemaDefinitionBuilder<Object> builder = SchemaDefinition.builder().withPojo(Object.class);
+        SchemaDefinition<Object> first = builder.addProperty("owner", "first").withAlwaysAllowNull(true).build();
+        SchemaDefinition<Object> second = builder.addProperty("owner", "second").withAlwaysAllowNull(false).build();
+
+        assertThat(first.getProperties()).containsEntry("owner", "first")
+                .containsEntry(SchemaDefinitionBuilderImpl.ALWAYS_ALLOW_NULL, "true");
+        assertThat(second.getProperties()).containsEntry("owner", "second")
+                .containsEntry(SchemaDefinitionBuilderImpl.ALWAYS_ALLOW_NULL, "false");
     }
 
     @Test

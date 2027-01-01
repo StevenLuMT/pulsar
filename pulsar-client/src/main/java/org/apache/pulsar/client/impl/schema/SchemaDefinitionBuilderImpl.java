@@ -126,12 +126,12 @@ public class SchemaDefinitionBuilderImpl<T> implements SchemaDefinitionBuilder<T
 
     @Override
     public SchemaDefinitionBuilder<T> withProperties(Map<String, String> properties) {
-        this.properties = properties;
-        if (properties.containsKey(ALWAYS_ALLOW_NULL)) {
-            alwaysAllowNull = Boolean.parseBoolean(properties.get(ALWAYS_ALLOW_NULL));
+        this.properties = new HashMap<>(properties);
+        if (this.properties.containsKey(ALWAYS_ALLOW_NULL)) {
+            alwaysAllowNull = Boolean.parseBoolean(this.properties.get(ALWAYS_ALLOW_NULL));
         }
-        if (properties.containsKey(JSR310_CONVERSION_ENABLED)) {
-            jsr310ConversionEnabled = Boolean.parseBoolean(properties.get(JSR310_CONVERSION_ENABLED));
+        if (this.properties.containsKey(JSR310_CONVERSION_ENABLED)) {
+            jsr310ConversionEnabled = Boolean.parseBoolean(this.properties.get(JSR310_CONVERSION_ENABLED));
         }
         return this;
     }
@@ -160,10 +160,11 @@ public class SchemaDefinitionBuilderImpl<T> implements SchemaDefinitionBuilder<T
         checkArgument((reader != null && writer != null) || (reader == null && writer == null),
                 "Must specify reader and writer or none of them.");
 
-        properties.put(ALWAYS_ALLOW_NULL, String.valueOf(this.alwaysAllowNull));
-        properties.put(JSR310_CONVERSION_ENABLED, String.valueOf(this.jsr310ConversionEnabled));
+        Map<String, String> schemaProperties = new HashMap<>(properties);
+        schemaProperties.put(ALWAYS_ALLOW_NULL, String.valueOf(this.alwaysAllowNull));
+        schemaProperties.put(JSR310_CONVERSION_ENABLED, String.valueOf(this.jsr310ConversionEnabled));
         return new SchemaDefinitionImpl(clazz, jsonDef, classLoader,
-                alwaysAllowNull, properties, supportSchemaVersioning, jsr310ConversionEnabled, reader, writer);
+                alwaysAllowNull, schemaProperties, supportSchemaVersioning, jsr310ConversionEnabled, reader, writer);
 
     }
 }
