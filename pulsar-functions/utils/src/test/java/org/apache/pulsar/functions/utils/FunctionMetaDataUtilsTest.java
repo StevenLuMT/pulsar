@@ -18,6 +18,8 @@
  */
 package org.apache.pulsar.functions.utils;
 
+import static org.apache.pulsar.functions.utils.FunctionMetaDataUtils.canChangeState;
+import static org.assertj.core.api.Assertions.assertThat;
 import org.apache.pulsar.functions.proto.FunctionMetaData;
 import org.apache.pulsar.functions.proto.FunctionState;
 import org.testng.Assert;
@@ -40,6 +42,30 @@ public class FunctionMetaDataUtilsTest {
         Assert.assertFalse(FunctionMetaDataUtils.canChangeState(metaData, 0, FunctionState.RUNNING));
         Assert.assertFalse(FunctionMetaDataUtils.canChangeState(metaData, 2, FunctionState.STOPPED));
         Assert.assertFalse(FunctionMetaDataUtils.canChangeState(metaData, 2, FunctionState.RUNNING));
+    }
+
+    @Test
+    public void testCanChangeStateWithMixedInstanceStates() {
+        FunctionMetaData mixed = new FunctionMetaData().setVersion(1);
+        mixed.setFunctionDetails().setParallelism(2);
+        mixed.putInstanceStates(0, FunctionState.STOPPED);
+        mixed.putInstanceStates(1, FunctionState.RUNNING);
+
+        assertThat(canChangeState(mixed, 0, FunctionState.RUNNING)).isTrue();
+        assertThat(canChangeState(mixed, 0, FunctionState.STOPPED)).isFalse();
+        assertThat(canChangeState(mixed, 1, FunctionState.RUNNING)).isFalse();
+        assertThat(canChangeState(mixed, 1, FunctionState.STOPPED)).isTrue();
+
+        // An operation on all instances is allowed if at least one instance would change.
+        assertThat(canChangeState(mixed, -1, FunctionState.RUNNING)).isTrue();
+        assertThat(canChangeState(mixed, -1, FunctionState.STOPPED)).isTrue();
+
+        FunctionMetaData running = FunctionMetaDataUtils.changeFunctionInstanceStatus(mixed, -1, true);
+        FunctionMetaData stopped = FunctionMetaDataUtils.changeFunctionInstanceStatus(mixed, -1, false);
+        assertThat(canChangeState(running, -1, FunctionState.RUNNING)).isFalse();
+        assertThat(canChangeState(running, -1, FunctionState.STOPPED)).isTrue();
+        assertThat(canChangeState(stopped, -1, FunctionState.RUNNING)).isTrue();
+        assertThat(canChangeState(stopped, -1, FunctionState.STOPPED)).isFalse();
     }
 
     @Test
