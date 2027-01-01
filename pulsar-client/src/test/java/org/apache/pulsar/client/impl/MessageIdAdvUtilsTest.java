@@ -18,6 +18,7 @@
  */
 package org.apache.pulsar.client.impl;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.testng.Assert.assertEquals;
 import com.google.common.util.concurrent.ThreadFactoryBuilder;
 import java.util.BitSet;
@@ -35,6 +36,22 @@ import org.testng.annotations.Test;
  * Unit test for {@link MessageIdAdvUtils}.
  */
 public class MessageIdAdvUtilsTest {
+
+    @Test
+    public void testCumulativeAckAfterIndividualAckAcrossWordBoundary() {
+        int batchSize = 67;
+        BitSet ackSet = BatchMessageIdImpl.newAckSet(batchSize);
+        BatchMessageIdImpl last = new BatchMessageIdImpl(1, 0, 0, 66, batchSize, ackSet);
+        BatchMessageIdImpl boundary = new BatchMessageIdImpl(1, 0, 0, 64, batchSize, ackSet);
+        BatchMessageIdImpl remaining = new BatchMessageIdImpl(1, 0, 0, 65, batchSize, ackSet);
+
+        assertThat(MessageIdAdvUtils.acknowledge(last, true)).as("only index 66 acknowledged").isFalse();
+        assertThat(MessageIdAdvUtils.acknowledge(boundary, false)).as("index 65 still pending").isFalse();
+        assertThat(ackSet.stream()).as("pending indexes after acknowledging through 64").containsExactly(65);
+
+        assertThat(MessageIdAdvUtils.acknowledge(remaining, false)).as("entire batch acknowledged").isTrue();
+        assertThat(ackSet.isEmpty()).as("no pending indexes").isTrue();
+    }
 
     /**
      * Call <code>acknowledge</code> concurrently with batch message, and verify that only return true once.
