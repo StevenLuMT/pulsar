@@ -57,6 +57,8 @@ public class ByteConversionTest {
                 {"100m", 104857600},
                 {"1G", 1073741824},
                 {"1g", 1073741824},
+                {"2147483647", Integer.MAX_VALUE},
+                {"-2G", Integer.MIN_VALUE},
         };
     }
 
@@ -99,11 +101,14 @@ public class ByteConversionTest {
     @DataProvider
     public static Object[][] overflowingByteUnitIntegerConverterTestCases() {
         return new Object[][] {
+                {"-2147483649"},
+                {"-2049M"},
                 {"2G"},
                 {"2g"},
                 {"100G"},
                 {"100T"},
                 {"16777216T"}, // 2^64 wraps to 0 in a long, which would pass Math.toIntExact
+                {"-16777216T"}, // -2^64 also wraps to 0
         };
     }
 
