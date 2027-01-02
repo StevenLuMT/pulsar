@@ -573,6 +573,21 @@ public class GrowableArrayBlockingQueueTest {
     }
 
     @Test(timeOut = 10000)
+    public void takeWithTerminationSignalDrainsQueuedItemsBeforeReturningNull() throws InterruptedException {
+        GrowableArrayBlockingQueue<Integer> queue = new GrowableArrayBlockingQueue<>(2);
+        List<Integer> lateItems = new ArrayList<>();
+        queue.addAll(List.of(1, 2));
+
+        queue.terminate(lateItems::add);
+        queue.put(3);
+
+        assertThat(queue.takeWithTerminationSignal()).isEqualTo(1);
+        assertThat(queue.takeWithTerminationSignal()).isEqualTo(2);
+        assertThat(queue.takeWithTerminationSignal()).isNull();
+        assertThat(lateItems).containsExactly(3);
+    }
+
+    @Test(timeOut = 10000)
     public void takeWithTerminationSignalReturnsNullOnTermination() throws InterruptedException {
         GrowableArrayBlockingQueue<Integer> queue = new GrowableArrayBlockingQueue<>(2);
         int threadCount = 5;
