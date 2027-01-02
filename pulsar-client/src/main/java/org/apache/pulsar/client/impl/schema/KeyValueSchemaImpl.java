@@ -153,7 +153,8 @@ public class KeyValueSchemaImpl<K, V> extends AbstractSchema<KeyValue<K, V>> imp
 
     // encode as bytes: [key.length][key.bytes][value.length][value.bytes] or [value.bytes]
     public byte[] encode(KeyValue<K, V> message) {
-        return encode(null, message).data();
+        EncodeData encoded = encode(null, message);
+        return encoded == null ? null : encoded.data();
     }
 
     @Override

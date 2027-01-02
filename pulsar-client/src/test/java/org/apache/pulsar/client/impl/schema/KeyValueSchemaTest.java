@@ -18,6 +18,7 @@
  */
 package org.apache.pulsar.client.impl.schema;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -446,6 +447,15 @@ public class KeyValueSchemaTest {
 
         assertEquals(foo, fooBack);
         assertEquals(bar, barBack);
+    }
+
+    @Test
+    public void testSeparatedEncodingDistinguishesNullAndEmptyValues() {
+        Schema<KeyValue<String, String>> schema =
+                Schema.KeyValue(Schema.STRING, Schema.STRING, KeyValueEncodingType.SEPARATED);
+
+        assertThat(schema.encode(new KeyValue<>("key", ""))).isEmpty();
+        assertThat(schema.encode(new KeyValue<>("key", null))).isNull();
     }
 
     @Test
