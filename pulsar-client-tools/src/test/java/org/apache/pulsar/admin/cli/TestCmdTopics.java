@@ -20,6 +20,7 @@ package org.apache.pulsar.admin.cli;
 
 import static org.apache.pulsar.common.naming.TopicName.DEFAULT_NAMESPACE;
 import static org.apache.pulsar.common.naming.TopicName.PUBLIC_TENANT;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
@@ -71,6 +72,7 @@ import org.mockito.Mockito;
 import org.testng.Assert;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 public class TestCmdTopics {
@@ -313,6 +315,27 @@ public class TestCmdTopics {
         // Cleanup: Delete the temporary file and recreate the mockTopics.
         Files.delete(tempFile);
         mockTopics = mock(Topics.class);
+    }
+
+    @DataProvider
+    public Object[][] positionsWithTrailingColons() {
+        return new Object[][]{{"1:2:"}, {"1:2::"}};
+    }
+
+    @Test(dataProvider = "positionsWithTrailingColons")
+    public void testExpireMessagesRejectsTrailingColons(String position) {
+        String topic = "persistent://public/default/topic-partition-2";
+        assertThat(cmdTopics.run(new String[]{"expire-messages", topic, "-s", "sub", "-p", position}))
+                .as("expire-messages with malformed position %s", position).isFalse();
+        Mockito.verifyNoInteractions(mockTopics);
+    }
+
+    @Test
+    public void testExpireMessagesWithPartitionPosition() throws Exception {
+        String topic = "persistent://public/default/topic-partition-2";
+        assertThat(cmdTopics.run(new String[]{"expire-messages", topic, "-s", "sub", "-p", "1:2"}))
+                .as("expire-messages with a valid position").isTrue();
+        verify(mockTopics).expireMessages(topic, "sub", new MessageIdImpl(1, 2, 2), false);
     }
 
     @SuppressWarnings("deprecation")
