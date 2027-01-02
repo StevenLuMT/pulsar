@@ -54,7 +54,7 @@ public class NonPersistentPublisherStatsImpl extends PublisherStatsImpl implemen
     }
 
     public void recordMsgDrop(long numMessages) {
-        msgDrop.recordEvent(numMessages);
+        msgDrop.recordMultipleEvents(numMessages, 0);
     }
 
     @JsonIgnore

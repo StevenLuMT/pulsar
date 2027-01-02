@@ -18,6 +18,7 @@
  */
 package org.apache.pulsar.common.policies.data;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertNull;
 import static org.testng.Assert.assertTrue;
@@ -26,6 +27,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Sets;
 import java.util.Iterator;
 import java.util.Set;
+import org.apache.pulsar.common.policies.data.stats.NonPersistentPublisherStatsImpl;
 import org.apache.pulsar.common.policies.data.stats.PublisherStatsImpl;
 import org.apache.pulsar.common.util.ObjectMapperFactory;
 import org.testng.annotations.Test;
@@ -104,6 +106,17 @@ public class PublisherStatsTest {
         stats.setClientVersion(null);
         assertNull(stats.getConnectedSince());
         assertNull(stats.getClientVersion());
+    }
+
+    @Test
+    public void testNonPersistentPublisherCountsDroppedMessagesInBatch() {
+        NonPersistentPublisherStatsImpl stats = new NonPersistentPublisherStatsImpl();
+
+        stats.recordMsgDrop(3);
+        assertThat(stats.getMsgDropCount()).isEqualTo(3);
+
+        stats.recordMsgDrop(1);
+        assertThat(stats.getMsgDropCount()).isEqualTo(4);
     }
 
     @Test
