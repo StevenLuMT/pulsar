@@ -80,7 +80,7 @@ public abstract class CliCommand implements Callable<Integer> {
     }
 
     static MessageId validateMessageIdString(String resetMessageIdStr, int partitionIndex) throws PulsarAdminException {
-        String[] messageId = resetMessageIdStr.split(":");
+        String[] messageId = resetMessageIdStr.split(":", -1);
         try {
             com.google.common.base.Preconditions.checkArgument(messageId.length == 2);
             return new MessageIdImpl(Long.parseLong(messageId[0]), Long.parseLong(messageId[1]), partitionIndex);
